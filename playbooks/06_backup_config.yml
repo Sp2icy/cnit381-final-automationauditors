@@ -1,0 +1,19 @@
+---
+- name: Back up running configs (run last)
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Make sure backups/ exists
+      file:
+        path: "{{ playbook_dir }}/../backups"
+        state: directory
+      delegate_to: localhost
+      run_once: true
+
+    - name: Save running config, one file per device
+      ios_config:
+        backup: true
+        backup_options:
+          dir_path: "{{ playbook_dir }}/../backups"
+          filename: "{{ inventory_hostname }}.cfg"

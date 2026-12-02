@@ -1,0 +1,44 @@
+---
+- name: Configure VLANs and trunks (switches)
+  hosts: switches
+  gather_facts: false
+
+  vars:
+    vlans:
+      - { id: 10, name: MANAGEMENT }
+      - { id: 20, name: DATA }
+      - { id: 30, name: VOICE }
+
+    # Both switches use Gi1/0/1-2 as trunks (matches your S1/S2 configs).
+    # Edit if you cable differently.
+    trunk_ports:
+      - GigabitEthernet1/0/1
+      - GigabitEthernet1/0/2
+
+  tasks:
+    - name: Create VLANs
+      ios_config:
+        parents: "vlan {{ item.id }}"
+        lines:
+          - "name {{ item.name }}"
+      loop: "{{ vlans }}"
+
+    - name: Configure trunk ports
+      ios_config:
+        parents: "interface {{ item }}"
+        lines:
+          - "description Trunk"
+          - switchport mode trunk
+          - no shutdown
+      loop: "{{ trunk_ports }}"
+
+    - name: Verify VLANs and trunks
+      ios_command:
+        commands:
+          - show vlan brief
+          - show interfaces trunk
+      register: vlan_out
+
+    - name: Show VLAN results
+      debug:
+        var: vlan_out.stdout_lines

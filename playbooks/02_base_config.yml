@@ -1,0 +1,53 @@
+---
+- name: Base configuration - hostname and banner (all devices)
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Set hostname
+      ios_config:
+        lines:
+          - "hostname {{ inventory_hostname }}"
+
+    - name: Set login banner
+      ios_banner:
+        banner: login
+        text: |
+          ********************************************
+          AUTHORIZED ACCESS ONLY - {{ inventory_hostname }}
+          Disconnect immediately if you are not authorized.
+          ********************************************
+        state: present
+
+- name: Base configuration - router interfaces
+  hosts: routers
+  gather_facts: false
+
+  tasks:
+    - name: Make sure the physical parent interface is up
+      ios_config:
+        parents: "interface {{ lan_parent }}"
+        lines:
+          - no shutdown
+
+    - name: Configure management subinterface (VLAN 10)
+      ios_config:
+        parents: "interface {{ lan_int }}"
+        lines:
+          - "description Management VLAN {{ lan_vlan }} 10.0.0.0/24"
+          - "encapsulation dot1q {{ lan_vlan }}"
+          - "ip address {{ ansible_host }} 255.255.255.0"
+          - no shutdown
+
+- name: Base configuration - switch interfaces
+  hosts: switches
+  gather_facts: false
+
+  tasks:
+    - name: Management SVI (Vlan10) with switch IP
+      ios_config:
+        parents: "interface {{ lan_int }}"
+        lines:
+          - "description Management SVI"
+          - "ip address {{ ansible_host }} 255.255.255.0"
+          - no shutdown

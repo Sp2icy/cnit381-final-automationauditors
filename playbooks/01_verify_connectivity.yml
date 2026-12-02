@@ -1,0 +1,23 @@
+---
+- name: Verify Ansible can reach and log in to all devices
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Gather minimal facts
+      ios_facts:
+        gather_subset: min
+
+    - name: Run a simple show command
+      ios_command:
+        commands:
+          - show ip interface brief
+      register: brief
+
+    - name: Confirm login worked
+      debug:
+        msg: "{{ inventory_hostname }} ({{ ansible_host }}) reachable - IOS {{ ansible_net_version }}, model {{ ansible_net_model | default('n/a') }}"
+
+    - name: Show interface summary
+      debug:
+        var: brief.stdout_lines[0]

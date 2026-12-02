@@ -1,0 +1,45 @@
+---
+- name: Configure loopback and EIGRP AS 100 (routers)
+  hosts: routers
+  gather_facts: false
+
+  vars:
+    loopback_ips:
+      Router1: [192.168.0.1, 192.168.0.2, 192.168.0.3]
+      Router2: [192.168.0.4, 192.168.0.5, 192.168.0.6]
+      Router3: [192.168.0.7, 192.168.0.8, 192.168.0.9]
+
+  tasks:
+    - name: Configure three loopbacks per router
+      ios_config:
+        parents: "interface Loopback{{ idx + 1 }}"
+        lines:
+          - "description {{ inventory_hostname }} loopback {{ idx + 1 }}"
+          - "ip address {{ item }} 255.255.255.255"
+      loop: "{{ loopback_ips[inventory_hostname] }}"
+      loop_control:
+        index_var: idx
+
+    - name: Configure EIGRP AS 100
+      ios_config:
+        parents: router eigrp 100
+        lines:
+          - "eigrp router-id {{ ansible_host }}"
+          - network 10.0.0.0 0.0.0.255
+          - network 192.168.0.0 0.0.0.255
+          - no auto-summary
+
+    - name: Wait briefly for neighbors to form
+      pause:
+        seconds: 15
+
+    - name: Check EIGRP neighbors
+      ios_command:
+        commands:
+          - show ip eigrp neighbors
+          - show ip route eigrp
+      register: eigrp_out
+
+    - name: Show EIGRP results
+      debug:
+        var: eigrp_out.stdout_lines

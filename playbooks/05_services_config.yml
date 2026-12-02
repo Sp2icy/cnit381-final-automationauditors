@@ -1,0 +1,21 @@
+---
+- name: Network services - NTP and logging (all devices)
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Configure NTP and buffered logging
+      ios_config:
+        lines:
+          - ntp server 216.239.35.0
+          - logging buffered 16384
+
+    - name: Verify settings
+      ios_command:
+        commands:
+          - show running-config | include ntp server|logging buffered
+      register: svc_out
+
+    - name: Show results
+      debug:
+        var: svc_out.stdout_lines
