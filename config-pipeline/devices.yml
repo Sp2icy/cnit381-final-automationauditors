@@ -1,0 +1,74 @@
+devices:
+  - name: Router1
+    interfaces:
+      - name: GigabitEthernet0/0/0.10
+        description: Management VLAN 10
+        ip: 10.0.0.1
+        mask: 255.255.255.0
+        vlan: 10
+      - name: Loopback1
+        description: Router1 Loopback 1
+        ip: 192.168.0.1
+        mask: 255.255.255.255
+      - name: Loopback2
+        description: Router1 Loopback 2
+        ip: 192.168.0.2
+        mask: 255.255.255.255
+      - name: Loopback3
+        description: Router1 Loopback 3
+        ip: 192.168.0.3
+        mask: 255.255.255.255
+
+  - name: Router2
+    interfaces:
+      - name: GigabitEthernet0/0/0.10
+        description: Management VLAN 10
+        ip: 10.0.0.2
+        mask: 255.255.255.0
+        vlan: 10
+      - name: Loopback1
+        description: Router2 Loopback 1
+        ip: 192.168.0.4
+        mask: 255.255.255.255
+      - name: Loopback2
+        description: Router2 Loopback 2
+        ip: 192.168.0.5
+        mask: 255.255.255.255
+      - name: Loopback3
+        description: Router2 Loopback 3
+        ip: 192.168.0.6
+        mask: 255.255.255.255
+
+  - name: Router3
+    interfaces:
+      - name: GigabitEthernet0/0/0.10
+        description: Management VLAN 10
+        ip: 10.0.0.3
+        mask: 255.255.255.0
+        vlan: 10
+      - name: Loopback1
+        description: Router3 Loopback 1
+        ip: 192.168.0.7
+        mask: 255.255.255.255
+      - name: Loopback2
+        description: Router3 Loopback 2
+        ip: 192.168.0.8
+        mask: 255.255.255.255
+      - name: Loopback3
+        description: Router3 Loopback 3
+        ip: 192.168.0.9
+        mask: 255.255.255.255
+
+  - name: Switch1
+    interfaces:
+      - name: Vlan10
+        description: Management SVI
+        ip: 10.0.0.4
+        mask: 255.255.255.0
+
+  - name: Switch2
+    interfaces:
+      - name: Vlan10
+        description: Management SVI
+        ip: 10.0.0.5
+        mask: 255.255.255.0
