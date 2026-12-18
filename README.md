@@ -1,54 +1,75 @@
-# CNIT-381 - Weekly Labs
+# CNIT 381 Final Project — Automationauditors
 
-Weekly labs for CNIT 381
+**Team members:** Luke and Noah
 
-## Week 1
-Created the repository,configured Git, cloned it locally, and made my first commit.
+## Project overview
 
-## Week 2
-Practiced team Git collaboration with a partner: feature branches, pull requests, code review, and resolving a merge conflict on a shared network
-inventory site.
+This project demonstrates how Ansible, RESTCONF, Docker, and CI/CD can be used to automate a network consisting of three Cisco ISR 4331 routers and two Catalyst 3650 switches. Ansible is used to configure the devices and save configuration backups, while RESTCONF provides another way to retrieve and change switch interface information. A Python configuration generator validates IP addresses and generates device configurations using a Jinja2 template. GitHub Actions automatically runs the generator when changes are pushed to the repository.
 
-Practiced team Git collaboration using VS Code and Git commands: feature branches, commits, pushes, pull requests, code review, squash merging, and resolving a merge conflict while building the UW-Stout CNIT Cybersecurity Technology Hub.
+## Network design
 
-## Week 3
-Containerized a duplicate-IP checker with Docker and published the image to Docker Hub.
+| Device | Management IP | Management interface |
+| --- | --- | --- |
+| Router1 | 10.0.0.1/24 | G0/0/0.10 |
+| Router2 | 10.0.0.2/24 | G0/0/0.10 |
+| Router3 | 10.0.0.3/24 | G0/0/0.10 |
+| Switch1 | 10.0.0.4/24 | VLAN 10 |
+| Switch2 | 10.0.0.5/24 | VLAN 10 |
 
-## Week 4
-Built a network config pipeline: an intent file plus a generator, containerized, with CI/CD that regenerates and validates the configs on every change.
+The network uses EIGRP AS 100 and router-on-a-stick subinterfaces for VLAN 10. VLAN 10 is used for management, while VLANs 20 and 30 are designated for data and voice. Trunk connections carry VLAN traffic between the switches and routers.
 
-## Week 5
-Called the GitHub REST API from Python to read my repo and create an issue.
+## Run the Ansible playbooks
 
-## Week 6: IP Plan Check Pipeline
-What I built: I built a Python checker that handles our IP address plan, all packaged in Docker. It runs through GitHub Actions on every push and opens a GitHub issue through the API if the plan has any errors.
+From the DEVASC VM, with Ansible installed and connectivity to the lab devices, run the following commands in order:
 
-Repo: https://github.com/Sp2icy/ip-plan-check
+```bash
+git clone https://github.com/Sp2icy/cnit381-final-automationauditors.git
+cd cnit381-final-automationauditors
+ansible-playbook -i inventory.ini playbooks/01_verify_connectivity.yml
+ansible-playbook -i inventory.ini playbooks/02_base_config.yml
+ansible-playbook -i inventory.ini playbooks/03_eigrp_config.yml
+ansible-playbook -i inventory.ini playbooks/04_vlan_config.yml
+ansible-playbook -i inventory.ini playbooks/05_services_config.yml
+ansible-playbook -i inventory.ini playbooks/06_backup_config.yml
+```
 
-## Week 8: OSPF by Hand, Then Automated
-This week I first started by configuring OSPF manually, then ran a provided ansible playbook that automated the process. Then wrote a playbook that was used back up the configs. This week I learned how to use Cisco CML to create my own emulated lab enviroment and use Ansible to automate configs.
+If the repository is already cloned, skip the clone command and enter the existing project folder.
 
-## Week 8: OSPF by Hand, Then Automated
-This week I first started by configuring OSPF manually, then ran a provided Ansible playbook that automated the process. Then wrote a playbook that was used to backup the configs. This week I learned how to use Cisco CML to create my own emulated lab enviroment and use Ansible to automate configs.
+| Playbook | Purpose |
+| --- | --- |
+| `01_verify_connectivity.yml` | Verifies connectivity to all five devices. |
+| `02_base_config.yml` | Configures hostnames, management interfaces, and login banners. |
+| `03_eigrp_config.yml` | Configures EIGRP and router loopback interfaces. |
+| `04_vlan_config.yml` | Configures VLANs and trunking on both switches. |
+| `05_services_config.yml` | Configures NTP and buffered logging. |
+| `06_backup_config.yml` | Saves the running configuration of each device to `backups/`. |
 
-## Week 9: Build a Network and Automate It End to End
-This week I built a network topology in Cisco CML with two routers, a switch, and an Ubuntu server. I configured the management IP addresses and SSH manually, then used Ansible playbooks to automate loopback interfaces, EIGRP routing, login banners, and configuration backups.
+## RESTCONF
 
-I learned how to create an Ansible inventory, organize playbooks, and verify that my automation works correctly. I also learned about idempotency and how running a playbook multiple times should not make unnecessary configuration changes.
+With RESTCONF and HTTPS enabled on the lab switch, run the Python GET script from the repository root:
 
-## Week 10: Ansible on a CSR with the DEVASC VM
-What I did: moved from CML to the DEVASC VM and a CSR1000v, set up the hosts
-inventory and ansible.cfg, backed up the config, and configured IPv6.
+```bash
+python3 restconf/restconf-get.py
+```
 
-What I learned: I learned how to use Ansible with a virtual router on VirtualBox. As well as how to back up configurations, and configure IPv6 addresses automatically.
+The script retrieves interface information from the switch and displays the HTTP response and JSON data. Postman was also used to test GET and PUT requests, including the creation of a loopback interface. The lab uses a self-signed HTTPS certificate; production deployments should verify certificates and use securely stored credentials.
 
-## Week 11: RESTCONF on a 3650 Switch
-What I did: enabled RESTCONF on the switch, then read and changed its config
-with Postman and a Python script. 
+## CI/CD pipeline and Docker
 
-What I learned: I learned the basics of using RESTCONF to view and modify configurations through HTTP requests on physical hardware. I also learned how to use Postman and Python to send GET and PUT requests.
+The `config-pipeline/` directory contains the network intent (`devices.yml`), Jinja2 template, Python generator, dependencies, and Dockerfile. The generator checks for invalid or duplicate IP addresses before creating configuration files for all five devices.
 
-## Week 12: AI Network Agent Web App
-What I built: A Streamlit web app on my CML Ubuntu node — an AI agent page that configures R1, R2, and SW1 from plain-English requests, and a live dashboard that shows interface status pulled from the devices.
+To build and run the Docker image locally, with Docker running:
 
-What I learned: This lab taught me how to use AI for network automation tasks through the use of an MCP server, an AI model, and a web interface. I got to see firsthand how an AI agent can take plain English requests and execute them as commands on network devices. Additionally, while the lab used Anthropic's API as a baseline, I used Google's Gemini API to complete the lab.
+```bash
+cd config-pipeline
+docker build -t config-pipeline .
+docker run --rm config-pipeline
+```
+
+The GitHub Actions workflow (`.github/workflows/network-ci.yml`) runs the generator on pushes and pull requests. A valid configuration produces the `device-configs` artifact, while a duplicate or invalid IP address causes the workflow to fail. The workflow validates and generates configurations; it does not deploy them to physical devices.
+
+## Documentation
+
+- [Whitepaper](documentation/whitepaper.pdf)
+- [Network diagram](documentation/network_diagram.pdf)
+- [Testing results](documentation/testing_results.md)
